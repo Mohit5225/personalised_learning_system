@@ -2,41 +2,29 @@ import { SignIn } from "@clerk/nextjs";
 
 export default function SignInPage() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-black relative overflow-hidden">
-      {/* Background Gradient */}
-      <div className="absolute inset-0 bg-gradient-to-br from-gray-900 to-black z-0" />
+    <div className="flex min-h-screen items-center justify-center bg-[#050510] relative overflow-hidden">
       
-      {/* Decorative Orbs */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-600/20 rounded-full blur-[100px]" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-purple-600/20 rounded-full blur-[100px]" />
+      {/* 1. THE NEBULA: Large, slow-spinning gradient orb */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] rounded-full bg-gradient-to-br from-[var(--color-cyan)]/20 to-[var(--color-purple)]/20 blur-[120px] animate-spin-slow pointer-events-none opacity-60" />
 
-      <div className="z-10 flex flex-col items-center gap-8">
-        <div className="text-center">
-          <h1 className="text-3xl font-bold text-white mb-2">Welcome Back</h1>
-          <p className="text-gray-400">Sign in to continue creating math magic.</p>
-        </div>
+      {/* 2. THE MONOLITH: Frosted Obsidian Card */}
+      <div className="relative z-10 w-full max-w-2xl bg-black/40 backdrop-blur-3xl border border-white/10 p-16 md:p-20 shadow-[0_0_100px_rgba(6,182,212,0.1)]">
         
-        <SignIn 
-          appearance={{
-            elements: {
-              formButtonPrimary: 
-                "bg-white text-black hover:bg-gray-200 transition-colors",
-              card: "bg-gray-900/50 backdrop-blur-md border border-gray-800",
-              headerTitle: "text-white",
-              headerSubtitle: "text-gray-400",
-              socialButtonsBlockButton: "bg-gray-800 text-white border-gray-700 hover:bg-gray-700",
-              socialButtonsBlockButtonText: "text-white",
-              formFieldLabel: "text-gray-300",
-              formFieldInput: "bg-gray-800 border-gray-700 text-white",
-              footerActionLink: "text-blue-400 hover:text-blue-300",
-            },
-            layout: {
-              socialButtonsPlacement: "bottom",
-              socialButtonsVariant: "blockButton",
-            }
-          }}
-        />
+        {/* Header */}
+        <div className="mb-12 text-center">
+            <h1 className="text-4xl font-display font-bold text-white mb-3 tracking-tight">INITIALIZE SESSION</h1>
+            <p className="text-gray-400 uppercase tracking-widest text-sm">Access your cognitive workspace</p>
+        </div>
+
+        <SignIn />
+        
+        {/* Decorative Technical Markings */}
+        <div className="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-white/30" />
+        <div className="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-white/30" />
+        <div className="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-white/30" />
+        <div className="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-white/30" />
       </div>
+      
     </div>
   );
 }

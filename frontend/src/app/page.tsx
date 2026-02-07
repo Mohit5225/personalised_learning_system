@@ -1,108 +1,141 @@
-'use client'
+'use client';
 
+import { SignedIn, SignedOut, SignInButton } from "@clerk/nextjs";
 import Link from "next/link";
-import { ArrowRight, Play, Sparkles } from "lucide-react";
-import { useAuth } from "@clerk/nextjs";
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { ArrowRight, Sparkles, Play, Zap, Mic, Cpu } from "lucide-react";
+import { color, motion } from "framer-motion";
 
 export default function Home() {
-  const { isSignedIn, isLoaded } = useAuth();
-  const router = useRouter();
-
-  // Redirect if already signed in
-  useEffect(() => {
-    if (isLoaded && isSignedIn) {
-      router.push("/dashboard");
-    }
-  }, [isLoaded, isSignedIn, router]);
-
   return (
-    <main className="flex min-h-screen flex-col bg-black text-white selection:bg-blue-500/30">
+    <div className="min-h-screen relative overflow-hidden font-sans bg-[var(--color-void)] text-white">
       
       {/* Navigation */}
-      <nav className="fixed top-0 w-full z-50 border-b border-white/10 bg-black/50 backdrop-blur-md">
-        <div className="container mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2 font-bold text-xl tracking-tighter">
-            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-              <span className="text-white text-lg">M</span>
+      <nav className="absolute top-0 left-0 right-0 p-6 flex justify-between items-center z-50">
+        <div className="flex items-center gap-3 group cursor-pointer">
+            <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center jelly-button">
+                <div className="w-6 h-6 bg-black rounded-full" />
             </div>
-            ManimGen
-          </div>
-          <div className="flex gap-4">
-            <Link 
-              href="/sign-in"
-              className="px-4 py-2 text-sm text-gray-300 hover:text-white transition-colors"
-            >
-              Sign In
-            </Link>
-            <Link
-              href="/sign-up"
-              className="px-4 py-2 text-sm bg-white text-black font-medium rounded-full hover:bg-gray-200 transition-colors"
-            >
-              Get Started
-            </Link>
-          </div>
+            <span className="text-2xl font-bold tracking-tight group-hover:text-[var(--color-cyan)] transition-colors">ManimGen</span>
+        </div>
+        
+        <div className="flex items-center gap-4">
+            <SignedOut>
+              <SignInButton mode="modal">
+                <button className="jelly-button px-6 py-3 bg-white/5 hover:bg-white text-white hover:text-black border-2 border-white/20 rounded-xl font-bold transition-all">
+                  Sign In
+                </button>
+              </SignInButton>
+            </SignedOut>
+            <SignedIn>
+              <Link href="/dashboard">
+                <button className="jelly-button px-6 py-3 bg-[var(--color-cyan)] text-black rounded-xl font-bold hover:shadow-[0_0_20px_var(--color-cyan)] border-2 border-transparent">
+                  Dashboard
+                </button>
+              </Link>
+            </SignedIn>
         </div>
       </nav>
 
       {/* Hero Section */}
-      <section className="relative pt-32 pb-20 px-6 flex flex-col items-center text-center overflow-hidden">
+      <section className="relative min-h-screen flex flex-col justify-center items-center text-center px-4 pt-20">
         
-        {/* Background Gradients */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[600px] bg-blue-600/10 rounded-full blur-[120px] -z-10" />
-        <div className="absolute bottom-0 right-0 w-[800px] h-[600px] bg-purple-600/10 rounded-full blur-[120px] -z-10" />
+        {/* Floating Abstract Shapes */}
+        <div className="absolute top-1/4 left-1/4 w-64 h-64 bg-[var(--color-purple)]/20 rounded-full blur-[100px] animate-float-slow" />
+        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-[var(--color-cyan)]/20 rounded-full blur-[100px] animate-float-slow" style={{ animationDelay: '1s' }} />
 
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-sm text-blue-300 mb-8 animate-fade-in-up">
-          <Sparkles className="w-4 h-4" />
-          <span>AI-Powered Education</span>
+        <div className="relative z-10 max-w-5xl mx-auto">
+            {/* Status Batch */}
+            <motion.div 
+               initial={{ y: 20, opacity: 0 }}
+               animate={{ y: 0, opacity: 1 }}
+               className="inline-flex items-center gap-2 px-4 py-2 rounded-full border-2 border-white/10 bg-white/5 backdrop-blur-md mb-8"
+            >
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="text-sm font-bold tracking-wide">SYSTEM OPERATIONAL v2.4</span>
+            </motion.div>
+
+            <motion.h1 
+              initial={{ y: 20, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ delay: 0.1 }}
+              className="text-6xl md:text-8xl font-display font-medium leading-[0.9] text-white tracking-tight mb-8"
+            >
+              Personal <br />
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--color-cyan)] to-[var(--color-purple)]" style={{color: "#418fe7ff"}}>Learning.</span>
+            </motion.h1>
+
+            <motion.p 
+              initial={{ y: 20, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ delay: 0.2 }}
+              className="text-xl md:text-2xl text-gray-300 max-w-2xl mx-auto mb-12 leading-relaxed"
+            >
+              Give your learning a curve. <br/>
+              Lets Start Learning with Prakash.
+            </motion.p>
+
+            <motion.div 
+              initial={{ y: 20, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ delay: 0.3 }}
+              className="flex flex-col sm:flex-row items-center justify-center gap-6"
+            >
+               <SignedOut>
+                   <SignInButton mode="modal">
+                       <button className="jelly-button group relative px-10 py-5 bg-white text-black text-xl font-bold rounded-2xl overflow-hidden hover:shadow-[0_0_40px_rgba(255,255,255,0.3)]">
+                           <span className="relative z-10 flex items-center gap-2">
+                               START CREATING <ArrowRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
+                           </span>
+                           {/* Pulse Effect */}
+                           <div className="absolute inset-0 bg-[var(--color-cyan)]/20 animate-pulse opacity-0 group-hover:opacity-100 transition-opacity" />
+                       </button>
+                   </SignInButton>
+               </SignedOut>
+               <SignedIn>
+                   <Link href="/dashboard">
+                       <button className="jelly-button px-10 py-5 bg-[var(--color-cyan)] text-black text-xl font-bold rounded-2xl hover:shadow-[0_0_30px_var(--color-cyan)] flex items-center gap-3">
+                           ENTER STUDIO <Zap className="w-6 h-6 fill-black" />
+                       </button>
+                   </Link>
+               </SignedIn>
+               
+               <button className="jelly-button px-8 py-5 bg-white/5 border-2 border-white/10 text-white text-xl font-bold rounded-2xl hover:bg-white/10 flex items-center gap-3">
+                   <Play className="w-6 h-6 fill-white" /> WATCH DEMO
+               </button>
+            </motion.div>
         </div>
 
-        <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-6 max-w-4xl bg-gradient-to-br from-white to-gray-400 bg-clip-text text-transparent">
-          Turn Math Concepts into <br />
-          <span className="text-white">Motion Video</span>
-        </h1>
-
-        <p className="text-xl text-gray-400 max-w-2xl mb-10 leading-relaxed">
-          Create stunning, animated visualizations for math teaching in seconds. 
-          Powered by Manim, Gemini, and Cartesia TTS.
-        </p>
-
-        <div className="flex flex-col sm:flex-row gap-4 w-full justify-center">
-          <Link
-            href="/sign-up"
-            className="group px-8 py-4 bg-blue-600 hover:bg-blue-500 rounded-full font-semibold text-lg transition-all flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(37,99,235,0.3)] hover:shadow-[0_0_30px_rgba(37,99,235,0.5)]"
-          >
-            Start Creating Free
-            <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-          </Link>
-          <a
-            href="#demo"
-            className="px-8 py-4 bg-white/5 border border-white/10 hover:bg-white/10 rounded-full font-semibold text-lg transition-all flex items-center justify-center gap-2"
-          >
-            <Play className="w-5 h-5 fill-current" />
-            Watch Demo
-          </a>
-        </div>
-
-        {/* Floating Abstract Visuals */}
-        <div className="mt-20 relative w-full max-w-5xl aspect-video rounded-xl border border-white/10 bg-black/40 shadow-2xl overflow-hidden backdrop-blur-sm group">
-          <div className="absolute inset-0 flex items-center justify-center">
-             <span className="text-gray-600 font-mono text-sm">[Demo Video Placeholder]</span>
-          </div>
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent pointer-events-none" />
-          <div className="absolute bottom-6 left-6 text-left">
-            <h3 className="text-xl font-bold">Visualizing Calculus</h3>
-            <p className="text-gray-400 text-sm">Generated in 15 seconds</p>
-          </div>
+        {/* Feature Grid with Guided Attention */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto mt-32 w-full px-6">
+            {[
+                { title: "No-Code Velocity", desc: "Speak your vision.", icon: <Mic className="w-8 h-8 text-[var(--color-cyan)]" /> },
+                { title: "Fluid Physics", desc: "Dopamine-driven UI.", icon: <Sparkles className="w-8 h-8 text-[var(--color-purple)]" /> },
+                { title: "Universal Mesh", desc: "Connects everything.", icon: <Cpu className="w-8 h-8 text-emerald-400" /> },
+            ].map((feature, i) => (
+                <motion.div
+                   key={i}
+                   initial={{ opacity: 0, y: 50 }}
+                   whileInView={{ opacity: 1, y: 0 }}
+                   viewport={{ once: true }}
+                   transition={{ delay: i * 0.2 }}
+                   className="universal-card group text-left hover:bg-white/5 bg-[#0A0A15]/50 backdrop-blur-sm"
+                >
+                    <div className="w-16 h-16 rounded-2xl bg-white/5 border-2 border-white/10 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300">
+                        {feature.icon}
+                    </div>
+                    <h3 className="text-2xl font-bold mb-2">{feature.title}</h3>
+                    <p className="text-gray-400 text-lg leading-relaxed">{feature.desc}</p>
+                </motion.div>
+            ))}
         </div>
 
       </section>
 
       {/* Footer */}
-      <footer className="mt-auto py-8 border-t border-white/10 text-center text-gray-500 text-sm">
-        <p>© 2024 ManimGen Hackathon. AI by Gemini & Cartesia.</p>
+      <footer className="py-12 text-center border-t-2 border-white/5 mt-20">
+          <p className="text-gray-500 font-bold tracking-widest text-sm">UNIVERSAL DESIGN SYSTEM &copy; 2026</p>
       </footer>
-    </main>
+
+    </div>
   );
 }

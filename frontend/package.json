@@ -10,9 +10,12 @@
   },
   "dependencies": {
     "@clerk/nextjs": "^6.36.7",
+    "@clerk/themes": "^2.4.51",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "framer-motion": "^12.33.0",
     "lucide-react": "^0.562.0",
+    "motion": "^12.33.0",
     "next": "16.1.1",
     "react": "19.2.3",
     "react-dom": "19.2.3",
