@@ -15,11 +15,13 @@ import { cn } from "@/lib/utils";
 interface VivaInputProps {
   onSend?: (message: string) => void;
   placeholder?: string;
+  disabled?: boolean;
 }
 
 export function VivaInput({
   onSend,
-  placeholder = "Ask anything..."
+  placeholder = "Ask anything...",
+  disabled = false
 }: VivaInputProps) {
   const [isListening, setIsListening] = React.useState(false);
   const [value, setValue] = React.useState("");
@@ -43,7 +45,7 @@ export function VivaInput({
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
-      handleSend();
+      if (!disabled) handleSend();
     }
   };
 
@@ -62,7 +64,7 @@ export function VivaInput({
             "bg-zinc-900",
             "border-2 border-zinc-700 shadow-xl",
             "transition-all duration-300",
-            "focus-within:border-indigo-500/50 focus-within:shadow-2xl"
+            disabled ? "opacity-50 pointer-events-none grayscale" : "focus-within:border-indigo-500/50 focus-within:shadow-2xl"
           )}
         >
 
@@ -72,15 +74,16 @@ export function VivaInput({
             value={value}
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={placeholder}
+            placeholder={disabled ? "Waiting for response..." : placeholder}
             rows={1}
+            disabled={disabled}
             className={cn(
               "flex-1 min-h-[44px] max-h-[120px] resize-none py-3",
               "bg-transparent border-none shadow-none",
               "text-white placeholder:text-zinc-500",
               "text-[1rem] font-medium tracking-wide",
               "focus-visible:ring-0 focus-visible:ring-offset-0",
-              "scrollbar-thin scrollbar-thumb-zinc-700 scrollbar-track-transparent"
+              "scrollbar-thin scrollbar-thumb-zinc-700 scrollbar-track-transparent disabled:cursor-not-allowed"
             )}
           />
 

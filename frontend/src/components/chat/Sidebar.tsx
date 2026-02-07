@@ -8,6 +8,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface SidebarProps {
   className?: string;
+  onNewChat?: () => void;
 }
 
 // Dummy data for chat history
@@ -19,12 +20,13 @@ const CHAT_HISTORY = [
   { id: 5, title: "Understanding Neural Networks", date: "Previous 30 Days" },
 ];
 
-export function Sidebar({ className }: SidebarProps) {
+export function Sidebar({ className, onNewChat }: SidebarProps) {
   return (
     <div className={cn("hidden md:flex flex-col h-full w-[260px] bg-zinc-900/50 border-r border-zinc-800/50 backdrop-blur-xl transition-all duration-300", className)}>
       <div className="p-4">
         <Button
           variant="outline"
+          onClick={onNewChat}
           className="w-full justify-start gap-2 bg-zinc-800/50 border-zinc-700/50 hover:bg-zinc-800 hover:text-white transition-colors"
         >
           <Plus className="w-4 h-4" />

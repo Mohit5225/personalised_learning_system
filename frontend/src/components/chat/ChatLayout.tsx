@@ -8,13 +8,14 @@ import { Sidebar } from "./Sidebar";
 interface ChatLayoutProps {
   children: React.ReactNode;
   chatInput?: React.ReactNode;
+  onNewChat?: () => void;
 }
 
 import { PDFSidebar } from "./PDFSidebar";
 import { Button } from "@/components/ui/button";
 import { FileText } from "lucide-react";
 
-export function ChatLayout({ children, chatInput }: ChatLayoutProps) {
+export function ChatLayout({ children, chatInput, onNewChat }: ChatLayoutProps) {
   const [showLeftSidebar, setShowLeftSidebar] = React.useState(true);
   const [showRightSidebar, setShowRightSidebar] = React.useState(false);
 
@@ -36,7 +37,7 @@ export function ChatLayout({ children, chatInput }: ChatLayoutProps) {
       <div className="absolute inset-0 bg-[radial-gradient(#ffffff33_1px,transparent_1px)] bg-[length:24px_24px] pointer-events-none opacity-[0.1]" />
 
       {/* Left Sidebar */}
-      {showLeftSidebar && <Sidebar className="shrink-0" />}
+      {showLeftSidebar && <Sidebar className="shrink-0" onNewChat={onNewChat} />}
 
       {/* Main Content Area */}
       <div className="relative z-10 flex-1 flex flex-col h-full overflow-hidden transition-all duration-300">
