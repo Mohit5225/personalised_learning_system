@@ -1,0 +1,17 @@
+.env
+.vscode/
+google_credentials.json
+__pycache__/
+manim_env/
+venv/
+media/
+output/
+output_audio/
+testing_local/
+good_videos/
+.github/
+
+# Large video files (sample outputs)
+*.mp4
+*.avi
+*.mov
