@@ -48,7 +48,7 @@ export function VivaInput({
   };
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 pointer-events-none">
+    <div className="w-full z-50 pointer-events-none">
       {/* Gradient fade effect */}
       <div className="absolute inset-x-0 bottom-0 h-32 bg-linear-to-t from-[#050505] via-[#050505]/80 to-transparent pointer-events-none" />
 

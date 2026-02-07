@@ -7,13 +7,14 @@ import { Sidebar } from "./Sidebar";
 
 interface ChatLayoutProps {
   children: React.ReactNode;
+  chatInput?: React.ReactNode;
 }
 
 import { PDFSidebar } from "./PDFSidebar";
 import { Button } from "@/components/ui/button";
 import { FileText } from "lucide-react";
 
-export function ChatLayout({ children }: ChatLayoutProps) {
+export function ChatLayout({ children, chatInput }: ChatLayoutProps) {
   const [showLeftSidebar, setShowLeftSidebar] = React.useState(true);
   const [showRightSidebar, setShowRightSidebar] = React.useState(false);
 
@@ -61,6 +62,13 @@ export function ChatLayout({ children }: ChatLayoutProps) {
             {children}
           </div>
         </ScrollArea>
+
+        {/* Chat Input Area */}
+        {chatInput && (
+          <div className="absolute bottom-0 left-0 right-0 z-50">
+            {chatInput}
+          </div>
+        )}
       </div>
 
       {/* Right Sidebar */}

@@ -20,7 +20,14 @@ export default function SocraticChatPage() {
 
   return (
     <TooltipProvider delayDuration={300}>
-      <ChatLayout>
+      <ChatLayout
+        chatInput={
+          <VivaInput
+            onSend={(message) => console.log("Send:", message)}
+            placeholder="Ask anything..."
+          />
+        }
+      >
         <div className="space-y-6 w-full max-w-4xl mx-auto pb-28">
           {/* Header timestamp/context */}
           <div className="flex flex-col items-center gap-3 mb-8">
@@ -68,10 +75,6 @@ export default function SocraticChatPage() {
           </AnimatePresence>
         </div>
 
-        <VivaInput
-          onSend={(message) => console.log("Send:", message)}
-          placeholder="Ask anything..."
-        />
       </ChatLayout>
     </TooltipProvider>
   );
