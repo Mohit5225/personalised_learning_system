@@ -161,29 +161,34 @@ export default function Dashboard() {
     <div className="min-h-screen flex bg-[var(--color-void)] text-white font-sans overflow-hidden">
       
       {/* Sidebar Navigation (Icon-First) */}
-      <nav className="hidden md:flex flex-col w-24 bg-[#0A0A15] border-r-2 border-white/10 p-4 items-center gap-8 z-50">
-          <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center jelly-button cursor-pointer">
-             <div className="w-6 h-6 bg-black rounded-full" />
+      <nav className="hidden md:flex flex-col w-24 bg-[#0A0A15] border-r-2 border-white/10 p-6 items-center gap-12 z-50 h-screen sticky top-0">
+          
+          {/* Logo / Home */}
+          <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center jelly-button cursor-pointer shadow-[0_0_20px_rgba(255,255,255,0.2)]">
+             <div className="w-8 h-8 bg-black rounded-full" />
           </div>
           
-          <div className="flex flex-col gap-6 mt-8 w-full">
-              <Link href="/dashboard" className="flex flex-col items-center gap-1 group jelly-button">
-                  <div className="w-12 h-12 rounded-xl bg-[var(--color-cyan)] flex items-center justify-center text-black group-hover:scale-110 transition-transform">
-                      <Home className="w-6 h-6 stroke-[3px]" />
+          {/* Main Nav Links */}
+          <div className="flex flex-col gap-8 w-full items-center">
+              <Link href="/dashboard" className="flex flex-col items-center gap-2 group jelly-button">
+                  <div className="w-14 h-14 rounded-2xl bg-[var(--color-cyan)] flex items-center justify-center text-black group-hover:scale-110 transition-transform shadow-[0_0_15px_var(--color-cyan)]">
+                      <Home className="w-7 h-7 stroke-[3px]" />
                   </div>
-                  <span className="text-[10px] font-bold text-gray-400 group-hover:text-white">HOME</span>
-              </Link>
-              
-              <Link href="/profile" className="flex flex-col items-center gap-1 group jelly-button">
-                  <div className="w-12 h-12 rounded-xl bg-[#1A1A2E] border-2 border-white/10 flex items-center justify-center text-white group-hover:bg-[var(--color-purple)] group-hover:text-black group-hover:border-transparent transition-all">
-                      <User className="w-6 h-6 stroke-[3px]" />
-                  </div>
-                  <span className="text-[10px] font-bold text-gray-400 group-hover:text-white">PROFILE</span>
+                  <span className="text-xs font-bold text-white tracking-widest opacity-0 group-hover:opacity-100 transition-opacity absolute left-20 bg-black px-2 py-1 rounded border border-white/20">HOME</span>
               </Link>
           </div>
           
-          <div className="mt-auto">
-             <UserButton afterSignOutUrl="/" />
+          {/* Bottom Profile - Glass Capsule */}
+          <div className="mt-auto mb-4">
+             <div className="p-1 rounded-2xl border-2 border-white/10 bg-white/5 hover:bg-white/10 transition-colors jelly-button">
+                 <Link href="/profile" className="flex flex-col items-center gap-1 group">
+                    <UserButton afterSignOutUrl="/" appearance={{
+                        elements: {
+                            userButtonAvatarBox: "w-12 h-12 rounded-xl border-2 border-white/20"
+                        }
+                    }}/>
+                 </Link>
+             </div>
           </div>
       </nav>
 
