@@ -1,10 +1,16 @@
 'use client'
 
-import { UserButton, useUser } from "@clerk/nextjs";
+import { UserButton, useUser, useAuth } from "@clerk/nextjs";
 import { useEffect, useState, useRef } from "react";
 import { apiCall } from "@/lib/api";
-import { Video, Loader2, Sparkles, Plus, History, Clock, AlertTriangle, Play } from "lucide-react";
+import { Mic, Home, Film, User, Play, Loader2, Sparkles, Activity, ShieldCheck, Zap } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { AICore } from "@/components/AICore";
+import { DecryptionText } from "@/components/DecryptionText";
 
+// --- Types ---
 type Project = {
   id: string;
   prompt: string;
@@ -14,14 +20,32 @@ type Project = {
   error?: string;
 };
 
+// --- Mock Data ---
+const SYSTEM_CHIPS = [
+  { label: "Gravity Visualizer", icon: <Zap className="w-4 h-4" /> },
+  { label: "Pi Derivation", icon: <Activity className="w-4 h-4" /> },
+  { label: "Fractal Render", icon: <Sparkles className="w-4 h-4" /> },
+];
+
 export default function Dashboard() {
   const { user, isLoaded } = useUser();
+  const { isSignedIn } = useAuth();
+  const router = useRouter();
+  
   const [userData, setUserData] = useState<any>(null);
   const [projects, setProjects] = useState<Project[]>([]);
-  const [loading, setLoading] = useState(false);
   const [prompt, setPrompt] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isListening, setIsListening] = useState(false);
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
+  const [aiStatus, setAiStatus] = useState<'idle' | 'processing' | 'speaking'>('idle');
+
+  // Authentication check
+  useEffect(() => {
+    if (isLoaded && !isSignedIn) {
+      router.push("/");
+    }
+  }, [isLoaded, isSignedIn, router]);
 
   useEffect(() => {
     if (isLoaded && user) {
@@ -34,8 +58,7 @@ export default function Dashboard() {
 
   const startPolling = () => {
     stopPolling();
-    // Poll every 3 seconds for faster feedback, but stop after 5 minutes of inactivity if needed
-    pollingRef.current = setInterval(fetchProjects, 3000); // 3s interval
+    pollingRef.current = setInterval(fetchProjects, 3000); 
   };
 
   const stopPolling = () => {
@@ -62,14 +85,14 @@ export default function Dashboard() {
         const data = await response.json();
         setProjects(data);
         
-        // Stop polling if nothing is pending/processing to save resources
         const hasActiveJobs = data.some((p: Project) => 
           p.status === 'pending' || p.status === 'processing'
         );
         
-        if (!hasActiveJobs && pollingRef.current) {
-          console.log("All jobs finished. Stopping polling.");
-          stopPolling();
+        if (hasActiveJobs) {
+            setAiStatus('processing');
+        } else if (aiStatus === 'processing') {
+            setAiStatus('idle');
         }
       }
     } catch (error) {
@@ -82,6 +105,21 @@ export default function Dashboard() {
     if (!prompt.trim()) return;
 
     setIsGenerating(true);
+    setAiStatus('processing');
+    
+    // Simulate audio feedback
+    const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(440, audioContext.currentTime);
+    gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.5);
+    oscillator.start();
+    oscillator.stop(audioContext.currentTime + 0.5);
+    
     try {
       const response = await apiCall('/api/generate', {
         method: 'POST',
@@ -94,169 +132,207 @@ export default function Dashboard() {
       if (response.ok) {
         setPrompt("");
         await fetchProjects();
-        startPolling(); // Ensure polling is active
-      } else {
-        console.error("Generation failed to start");
+        startPolling(); 
       }
     } catch (error) {
       console.error('Error starting generation:', error);
+      setAiStatus('idle');
     }
     setIsGenerating(false);
   };
 
-  if (!isLoaded) {
-    return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-blue-500 animate-spin" />
-      </div>
-    );
-  }
+  const handleMicClick = () => {
+      setIsListening(!isListening);
+      if (!isListening) {
+          // Simulate listening state visually
+          setAiStatus('speaking');
+      } else {
+          setAiStatus('idle');
+      }
+  };
+
+  const handleChipClick = (chipLabel: string) => {
+    setPrompt(chipLabel);
+  };
+
+  if (!isLoaded) return null;
 
   return (
-    <div className="min-h-screen bg-black text-white selection:bg-blue-500/30">
+    <div className="min-h-screen flex bg-[var(--color-void)] text-white font-sans overflow-hidden">
       
-      {/* Top Bar */}
-      <header className="border-b border-white/10 bg-black/50 backdrop-blur-md sticky top-0 z-50">
-        <div className="container mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2 font-bold text-xl">
-            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-              <span className="text-white text-lg">M</span>
-            </div>
-            <span className="hidden sm:inline">ManimGen</span>
+      {/* Sidebar Navigation (Icon-First) */}
+      <nav className="hidden md:flex flex-col w-24 bg-[#0A0A15] border-r-2 border-white/10 p-6 items-center gap-12 z-50 h-screen sticky top-0">
+          
+          {/* Logo / Home */}
+          <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center jelly-button cursor-pointer shadow-[0_0_20px_rgba(255,255,255,0.2)]">
+             <div className="w-8 h-8 bg-black rounded-full" />
           </div>
           
-          <div className="flex items-center gap-4">
-            <div className="flex flex-col items-end mr-2">
-              <span className="text-sm font-medium">{user?.fullName}</span>
-              <span className="text-xs text-gray-400 capitalize">{userData?.user_data?.role || 'Creator'}</span>
-            </div>
-            <UserButton 
-              appearance={{
-                elements: {
-                  avatarBox: "w-10 h-10 border border-white/10"
-                }
-              }}
-              afterSignOutUrl="/"
-            />
+          {/* Main Nav Links */}
+          <div className="flex flex-col gap-8 w-full items-center">
+              <Link href="/dashboard" className="flex flex-col items-center gap-2 group jelly-button">
+                  <div className="w-14 h-14 rounded-2xl bg-[var(--color-cyan)] flex items-center justify-center text-black group-hover:scale-110 transition-transform shadow-[0_0_15px_var(--color-cyan)]">
+                      <Home className="w-7 h-7 stroke-[3px]" />
+                  </div>
+                  <span className="text-xs font-bold text-white tracking-widest opacity-0 group-hover:opacity-100 transition-opacity absolute left-20 bg-black px-2 py-1 rounded border border-white/20">HOME</span>
+              </Link>
           </div>
-        </div>
-      </header>
+          
+          {/* Bottom Profile - Glass Capsule */}
+          <div className="mt-auto mb-4">
+             <div className="p-1 rounded-2xl border-2 border-white/10 bg-white/5 hover:bg-white/10 transition-colors jelly-button">
+                 <Link href="/profile" className="flex flex-col items-center gap-1 group">
+                    <UserButton afterSignOutUrl="/" appearance={{
+                        elements: {
+                            userButtonAvatarBox: "w-12 h-12 rounded-xl border-2 border-white/20"
+                        }
+                    }}/>
+                 </Link>
+             </div>
+          </div>
+      </nav>
 
-      <main className="container mx-auto px-6 py-10">
+      <main className="flex-1 p-6 md:p-12 overflow-y-auto relative">
         
-        {/* Creation Section */}
-        <section className="max-w-4xl mx-auto mb-20 relative z-10">
-          <div className="text-center mb-10 space-y-2">
-            <h1 className="text-4xl md:text-5xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white via-white to-gray-400 tracking-tight">
-              Create Math Magic
-            </h1>
-            <p className="text-lg text-gray-400 max-w-xl mx-auto font-light">
-              Describe any concept. We'll generate a narrated animation instantly.
-            </p>
-          </div>
-
-          <form onSubmit={handleGenerate} className="relative group perspective-1000">
-            <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-violet-600 rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-1000 group-hover:duration-200"></div>
-            <div className="relative flex gap-2 bg-black/90 p-2 rounded-2xl border border-white/10 shadow-2xl backdrop-blur-xl">
-              <input 
-                type="text" 
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                placeholder="Ex: Visualize the area of a circle using sectors..."
-                className="flex-1 bg-transparent border-none text-white placeholder-gray-500 focus:ring-0 px-6 py-4 text-lg font-light tracking-wide outline-none min-w-0"
-                disabled={isGenerating}
-              />
-              <button 
-                type="submit"
-                disabled={isGenerating || !prompt.trim()}
-                className="px-8 py-3 bg-white text-black hover:bg-gray-100 font-bold rounded-xl flex items-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-[1.02] active:scale-[0.98]"
-              >
-                {isGenerating ? <Loader2 className="w-5 h-5 animate-spin" /> : <Sparkles className="w-5 h-5 fill-current" />}
-                <span className="hidden sm:inline">Generate</span>
-              </button>
+        {/* Top Header */}
+        <header className="flex justify-between items-center mb-12">
+            <div>
+                <motion.h1 
+                    initial={{ y: -20, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    className="text-4xl md:text-5xl font-bold mb-2 tracking-tight"
+                >
+                    Hello, <span className="text-[var(--color-cyan)]">{user?.firstName || 'Creator'}</span>
+                </motion.h1>
+                <p className="text-xl text-gray-400">Ready to create magic?</p>
             </div>
-          </form>
+            <div className="hidden md:block">
+               <div className="flex items-center gap-2 px-4 py-2 bg-[#0A0A15] rounded-xl border-2 border-white/10">
+                   <Activity className="w-5 h-5 text-emerald-400" />
+                   <span className="font-bold">System Visuals Active</span>
+               </div>
+            </div>
+        </header>
+
+        {/* Mega-Mic & Input Section */}
+        <section className="max-w-4xl mx-auto mb-16 relative z-10">
+           
+           <div className="bg-[#0A0A15] border-2 border-white/10 rounded-[2rem] p-2 flex items-center shadow-2xl relative hover-spotlight group transition-all duration-300 focus-within:border-[var(--color-cyan)]">
+               
+               {/* Mega-Mic Button */}
+               <motion.button 
+                   whileTap={{ scale: 0.9 }}
+                   onClick={handleMicClick}
+                   className={`w-20 h-20 rounded-full flex-shrink-0 flex items-center justify-center mr-4 transition-all duration-300 ${
+                       isListening 
+                       ? 'bg-[var(--color-pink)] animate-heartbeat shadow-[0_0_30px_var(--color-pink)]' 
+                       : 'bg-[#1A1A2E] hover:bg-[var(--color-pink)]'
+                   }`}
+               >
+                   <Mic className={`w-8 h-8 stroke-[3px] ${isListening ? 'text-white' : 'text-gray-400 group-hover:text-white'}`} />
+               </motion.button>
+
+               <form onSubmit={handleGenerate} className="flex-1 flex items-center pr-4">
+                   <input 
+                       type="text" 
+                       value={prompt}
+                       onChange={(e) => setPrompt(e.target.value)}
+                       placeholder={isListening ? "Listening..." : "Describe your video idea..."}
+                       className="w-full bg-transparent border-none text-2xl text-white placeholder-gray-600 focus:ring-0 font-medium h-16"
+                       disabled={isGenerating}
+                   />
+                   
+                   <button 
+                       type="submit"
+                       disabled={!prompt.trim() || isGenerating}
+                       className="jelly-button px-8 py-4 bg-[var(--color-cyan)] text-black rounded-xl font-bold text-lg disabled:opacity-50 disabled:grayscale hover:shadow-[0_0_20px_var(--color-cyan)]"
+                   >
+                       {isGenerating ? <Loader2 className="w-6 h-6 animate-spin" /> : "CREATE"}
+                   </button>
+               </form>
+           </div>
+           
+           {/* Quick Chips */}
+           <div className="flex justify-center gap-4 mt-8">
+               {SYSTEM_CHIPS.map((chip, i) => (
+                   <button
+                       key={i}
+                       onClick={() => handleChipClick(chip.label)}
+                       className="jelly-button px-6 py-3 bg-[#0A0A15] border-2 border-white/10 rounded-xl flex items-center gap-2 hover:border-white/50 hover:bg-white/5 transition-all group"
+                   >
+                       <span className="text-[var(--color-cyan)] group-hover:text-white transition-colors">{chip.icon}</span>
+                       <span className="font-bold text-sm tracking-wide">{chip.label}</span>
+                   </button>
+               ))}
+           </div>
         </section>
 
-        {/* Dashboard Grid */}
-        <div className="flex flex-col gap-8">
-          
-          {/* Recent Projects */}
-          <div className="w-full">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-2xl font-semibold flex items-center gap-2 tracking-tight">
-                <History className="w-5 h-5 text-gray-400" />
-                Your Creations
-              </h2>
-            </div>
+        {/* Gallery Grid (Universal Cards) */}
+        <section className="max-w-6xl mx-auto">
+             <div className="flex items-center gap-3 mb-8">
+                 <Film className="w-8 h-8 text-[var(--color-purple)]" />
+                 <h2 className="text-3xl font-bold">Your Gallery</h2>
+             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {projects.filter(p => p.status !== 'failed').length === 0 && (
-                <div className="col-span-full text-center py-20 text-gray-500 bg-gray-900/30 rounded-2xl border border-white/5 border-dashed backdrop-blur-sm">
-                  <p className="text-lg">No projects yet.</p>
-                  <p className="text-sm text-gray-600">Enter a prompt above to create your first math video!</p>
-                </div>
-              )}
+             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                 <AnimatePresence>
+                     {projects.map((project, index) => (
+                         <motion.div
+                            key={project.id}
+                            initial={{ scale: 0.9, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            transition={{ delay: index * 0.05 }}
+                            className="universal-card group flex flex-col h-full min-h-[300px]"
+                         >
+                             {/* Video/Preview Area */}
+                             <div className="flex-1 bg-black rounded-xl mb-4 relative overflow-hidden border-2 border-white/5">
+                                 {project.status === 'completed' && project.video_url ? (
+                                     <video 
+                                        src={project.video_url} 
+                                        className="w-full h-full object-cover"
+                                        controls
+                                     />
+                                 ) : (
+                                     <div className="absolute inset-0 flex items-center justify-center">
+                                         {project.status === 'processing' || project.status === 'pending' ? (
+                                             <div className="flex flex-col items-center gap-4">
+                                                 <AICore status="processing" />
+                                                 <span className="font-bold animate-pulse text-[var(--color-cyan)]">GENERATING...</span>
+                                             </div>
+                                         ) : (
+                                             <span className="text-xl font-bold text-gray-600">PREVIEW</span>
+                                         )}
+                                     </div>
+                                 )}
+                             </div>
+                             
+                             {/* Details */}
+                             <h3 className="text-xl font-bold leading-tight mb-2 line-clamp-2">{project.prompt}</h3>
+                             <div className="flex justify-between items-center mt-auto">
+                                 <span className="text-sm font-bold text-gray-400 uppercase">{project.status}</span>
+                                 {project.status === 'completed' && (
+                                     <button className="jelly-button w-10 h-10 bg-white rounded-full flex items-center justify-center text-black">
+                                         <Play className="w-4 h-4 fill-current ml-0.5" />
+                                     </button>
+                                 )}
+                             </div>
+                         </motion.div>
+                     ))}
+                 </AnimatePresence>
+                 
+                 {/* Empty State visual */}
+                 {projects.length === 0 && (
+                     <div className="col-span-full py-20 text-center border-4 border-dashed border-white/10 rounded-3xl">
+                         <div className="w-20 h-20 bg-[#1A1A2E] rounded-full flex items-center justify-center mx-auto mb-6">
+                             <Sparkles className="w-10 h-10 text-gray-400" />
+                         </div>
+                         <h3 className="text-2xl font-bold text-gray-400">No creations yet</h3>
+                         <p className="text-lg text-gray-600 mt-2">Use the Mega-Mic to start!</p>
+                     </div>
+                 )}
+             </div>
+        </section>
 
-              {projects
-                .filter(project => project.status !== 'failed')
-                .map((project) => (
-                <div key={project.id} className="group relative aspect-video bg-gray-900 rounded-2xl border border-white/5 overflow-hidden hover:border-blue-500/30 transition-all duration-500 shadow-2xl shadow-black/50">
-                  {/* Status Overlay */}
-                  
-                  {project.status === 'completed' && project.video_url ? (
-                    <video 
-                      src={project.video_url} 
-                      controls 
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                      preload="metadata"
-                      playsInline
-                    />
-                  ) : (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-gray-950/50 backdrop-blur-sm gap-4 p-6 text-center z-10">
-                       {project.status === 'pending' || project.status === 'processing' ? (
-                          <>
-                            <div className="relative">
-                              <div className="absolute inset-0 bg-blue-500/20 blur-xl rounded-full animate-pulse"></div>
-                              <Loader2 className="w-10 h-10 animate-spin text-blue-400 relative z-10" />
-                            </div>
-                            <div className="space-y-1">
-                              <p className="text-base font-medium text-white/90">
-                                {project.status === 'processing' ? 'Animating...' : 'Queued'}
-                              </p>
-                              <p className="text-xs text-white/40 font-mono uppercase tracking-widest">
-                                {project.status === 'processing' ? 'Generating Scenes' : 'Waiting for worker'}
-                              </p>
-                            </div>
-                          </>
-                       ) : (
-                          <div className="w-full h-full bg-gray-800 animate-pulse" />
-                       )}
-                    </div>
-                  )}
-
-                  {/* Info Overlay (Visible on Hover or while processing) */}
-                  <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black via-black/80 to-transparent opacity-100 transition-opacity duration-300 pointer-events-none">
-                    <h3 className="font-medium truncate text-white drop-shadow-lg pr-8">{project.prompt}</h3>
-                    <div className="flex items-center gap-3 mt-1 text-xs text-gray-400 font-medium">
-                      <span className="flex items-center gap-1 bg-white/5 px-2 py-0.5 rounded-full border border-white/5">
-                        <Clock className="w-3 h-3" />
-                        {new Date(project.created_at).toLocaleDateString()}
-                      </span>
-                      {project.status === 'completed' && (
-                        <span className="text-emerald-400 flex items-center gap-1">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                          Ready
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-        </div>
       </main>
     </div>
   );

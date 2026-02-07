@@ -5,6 +5,19 @@
   --color-void-light: #111111;
   --color-sc-cyan: #00f0ff;
   --color-sc-teal: #14b8a6;
+  --color-void: #050510;
+  --color-surface: #0A0A15;
+  --color-white: #FFFFFF;
+  --color-cyan: #06B6D4;
+  --color-purple: #8B5CF6;
+  --color-pink: #EC4899;
+
+  --font-sans: var(--font-outfit),
+    ui-sans-serif,
+    system-ui;
+  --font-display: var(--font-outfit),
+    ui-sans-serif,
+    system-ui;
 
   --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
@@ -139,4 +152,137 @@
   .border-glow-cyan {
     box-shadow: 0 0 15px rgba(0, 240, 255, 0.2), inset 0 0 10px rgba(0, 240, 255, 0.1);
   }
+}
+
+:root {
+  --background: #050510;
+  --foreground: #FFFFFF;
+  --card: #0A0A15;
+  --card-foreground: #FFFFFF;
+  --popover: #0A0A15;
+  --popover-foreground: #FFFFFF;
+  --primary: #FFFFFF;
+  --primary-foreground: #000000;
+  --secondary: #0A0A15;
+  --secondary-foreground: #FFFFFF;
+  --muted: #1A1A2E;
+  --muted-foreground: #A1A1AA;
+  --accent: #06B6D4;
+  --accent-foreground: #000000;
+  --destructive: #EF4444;
+  --destructive-foreground: #FFFFFF;
+  --border: #FFFFFF;
+  --input: #1A1A2E;
+  --ring: #FFFFFF;
+  --radius: 1rem;
+}
+
+body {
+  background-color: var(--color-void);
+  color: var(--color-white);
+  font-family: var(--font-sans);
+  font-size: 18px;
+  /* High Readability Base */
+  line-height: 2.0;
+  /* Leading Loose */
+  font-weight: 500;
+  /* Medium Weight Enforcer */
+  /* Force white cursor for visibility on dark background */
+  cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="white" stroke="black" stroke-width="1.5"><path d="M5.5 2l6 18 2.5-7 6.5-1.5L5.5 2z"/></svg>'), auto;
+}
+
+/* Universal Design Utilities */
+
+.thick-border {
+  @apply border-2 border-white/10 hover:border-white/30 transition-colors duration-300;
+}
+
+/* Fun Physics: Jelly Button */
+.jelly-button {
+  @apply relative overflow-hidden transition-all duration-300 active:scale-95 hover:scale-105 active:rotate-1;
+  transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Bouncy */
+}
+
+/* Hover Spotlight */
+.hover-spotlight {
+  @apply relative overflow-hidden;
+}
+
+.hover-spotlight::before {
+  content: '';
+  @apply absolute inset-0 opacity-0 transition-opacity duration-300 pointer-events-none;
+  background: radial-gradient(800px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(255, 255, 255, 0.06), transparent 40%);
+}
+
+.hover-spotlight:hover::before {
+  @apply opacity-100;
+}
+
+/* High Contrast Card */
+.universal-card {
+  @apply bg-[#0A0A15] border-2 border-white/10 rounded-2xl p-6 relative overflow-hidden transition-all duration-300;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+.universal-card:hover {
+  @apply border-white/30 transform translate-y-[-2px];
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+/* Animations */
+@keyframes heartbeat {
+
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+.animate-heartbeat {
+  animation: heartbeat 2s infinite ease-in-out;
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+@keyframes float {
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #050510;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1A1A2E;
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #333;
+}
+
+/* Selection */
+::selection {
+  background: var(--color-cyan);
+  color: black;
 }
