@@ -1,11 +1,11 @@
 "use client";
 
 import React from "react";
-import { ChatLayout } from "@/components/socratic/ChatLayout";
-import { MessageBubble } from "@/components/socratic/MessageBubble";
-import { CinematicPlayer } from "@/components/socratic/CinematicPlayer";
-import { VivaInput } from "@/components/socratic/VivaInput";
-import { TypingIndicator } from "@/components/socratic/TypingIndicator";
+import { ChatLayout } from "@/components/chat/ChatLayout";
+import { MessageBubble } from "@/components/chat/MessageBubble";
+import { CinematicPlayer } from "@/components/chat/CinematicPlayer";
+import { VivaInput } from "@/components/chat/VivaInput";
+import { TypingIndicator } from "@/components/chat/TypingIndicator";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AnimatePresence } from "framer-motion";
 
