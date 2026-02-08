@@ -2,9 +2,10 @@
 
 import React from "react";
 import { Document, Page, pdfjs } from "react-pdf";
-import { ChevronLeft, ChevronRight, X, Upload } from "lucide-react";
+import { ChevronLeft, ChevronRight, X, Upload, Trash2, FileText, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { uploadPDF, listChatPDFs, deletePDF, createChat, type PDFInfo } from "@/lib/api";
 
 // Configure worker locally (standard for Next.js to avoid issues)
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
@@ -12,34 +13,38 @@ pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/b
 interface PDFSidebarProps {
   isOpen: boolean;
   onClose: () => void;
+  activeChatId: string | null;
+  onChatCreated?: (chatId: string) => void; // Called when a new chat is created for PDF upload
+  onPDFChange?: (hasPDFs: boolean) => void; // Notify parent when PDFs change
   className?: string;
 }
 
-export function PDFSidebar({ isOpen, onClose, className }: PDFSidebarProps) {
+export function PDFSidebar({ isOpen, onClose, activeChatId, onChatCreated, onPDFChange, className }: PDFSidebarProps) {
   const [numPages, setNumPages] = React.useState<number>(0);
   const [pageNumber, setPageNumber] = React.useState<number>(1);
   const [containerWidth, setContainerWidth] = React.useState<number>(600);
   const [uploadedPDF, setUploadedPDF] = React.useState<string | null>(null);
   const [fileName, setFileName] = React.useState<string>("");
+  const [isUploading, setIsUploading] = React.useState(false);
+  const [uploadError, setUploadError] = React.useState<string | null>(null);
+  const [chatPDFs, setChatPDFs] = React.useState<PDFInfo[]>([]);
+  const [currentPDFFile, setCurrentPDFFile] = React.useState<File | null>(null);
   const containerRef = React.useRef<HTMLDivElement>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
+  // Container width calculation
   React.useEffect(() => {
-    // Only calculate width if open or opening
     if (isOpen && containerRef.current) {
       const updateWidth = () => {
         if (containerRef.current) {
-          // Update to use clientWidth directly, ensure it doesn't return 0 unexpectedly during transition
           const width = containerRef.current.clientWidth;
           if (width > 0) {
-            setContainerWidth(width - 48); // minus padding
+            setContainerWidth(width - 48);
           }
         }
       };
 
-      // Interval to check width during transition
       const interval = setInterval(updateWidth, 50);
-      // Stop checking after transition is likely done
       const timeout = setTimeout(() => {
         clearInterval(interval);
         updateWidth();
@@ -54,15 +59,131 @@ export function PDFSidebar({ isOpen, onClose, className }: PDFSidebarProps) {
     }
   }, [isOpen]);
 
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file && file.type === "application/pdf") {
-      // Create a URL for the uploaded file
-      const fileURL = URL.createObjectURL(file);
-      setUploadedPDF(fileURL);
-      setFileName(file.name);
+  // Load PDFs when chat changes
+  React.useEffect(() => {
+    if (activeChatId) {
+      loadChatPDFs(activeChatId);
+    } else {
+      // No active chat — clear everything
+      setChatPDFs([]);
+      setUploadedPDF(null);
+      setFileName("");
+      setCurrentPDFFile(null);
       setPageNumber(1);
       setNumPages(0);
+      setUploadError(null);
+      onPDFChange?.(false);
+    }
+  }, [activeChatId]);
+
+  const loadChatPDFs = async (chatId: string) => {
+    try {
+      const res = await listChatPDFs(chatId);
+      setChatPDFs(res.pdfs);
+      onPDFChange?.(res.has_pdfs);
+    } catch (err) {
+      console.error("Failed to load chat PDFs:", err);
+      setChatPDFs([]);
+      onPDFChange?.(false);
+    }
+  };
+
+  const uploadToBackend = async (file: File, chatId: string) => {
+    setIsUploading(true);
+    setUploadError(null);
+    try {
+      console.log(`[PDF] Uploading to backend for chat ${chatId}`);
+      const response = await uploadPDF(file, chatId);
+      console.log(`[PDF] Upload successful:`, response);
+      // Refresh the PDF list
+      await loadChatPDFs(chatId);
+    } catch (err: any) {
+      console.error("PDF upload failed:", err);
+      const errorMsg = err.message || "Failed to upload PDF for AI context";
+      setUploadError(errorMsg);
+      console.error("[PDF Upload Error]", errorMsg);
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || file.type !== "application/pdf") {
+      setUploadError("Only PDF files are supported");
+      return;
+    }
+
+    // Show the PDF locally immediately for viewing
+    const fileURL = URL.createObjectURL(file);
+    setUploadedPDF(fileURL);
+    setFileName(file.name);
+    setCurrentPDFFile(file);
+    setPageNumber(1);
+    setNumPages(0);
+    setUploadError(null);
+
+    console.log(`[PDF] File selected: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`);
+
+    // If there's an active chat, upload to backend for RAG
+    let chatIdForUpload = activeChatId;
+    if (chatIdForUpload) {
+      console.log(`[PDF] Active chat found: ${chatIdForUpload}, uploading PDF...`);
+      await uploadToBackend(file, chatIdForUpload);
+    } else {
+      // No active chat — create one automatically for this PDF
+      console.log(`[PDF] No active chat. Creating new chat for PDF upload...`);
+      setIsUploading(true);
+      setUploadError(null);
+      try {
+        const newChat = await createChat(`Chat with ${file.name}`);
+        chatIdForUpload = newChat.chat_id;
+        console.log(`[PDF] Created new chat: ${chatIdForUpload}`);
+        
+        // Notify parent about new chat
+        onChatCreated?.(newChat.chat_id);
+        
+        // Now upload the PDF to the new chat
+        await uploadToBackend(file, newChat.chat_id);
+      } catch (err: any) {
+        console.error("Failed to create chat for PDF upload:", err);
+        setUploadError(`Failed to create chat: ${err.message || "Unknown error"}`);
+        setIsUploading(false);
+      }
+    }
+
+    // Reset file input so the same file can be re-selected
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  // When a new chat is created after PDF was uploaded locally, upload it
+  React.useEffect(() => {
+    if (activeChatId && currentPDFFile && chatPDFs.length === 0 && !isUploading) {
+      // Check if this PDF was already uploaded by checking filename match
+      const alreadyUploaded = chatPDFs.some(p => p.filename === currentPDFFile.name);
+      if (!alreadyUploaded) {
+        uploadToBackend(currentPDFFile, activeChatId);
+      }
+    }
+  }, [activeChatId]);
+
+  const handleDeletePDF = async (pdfId: string) => {
+    try {
+      await deletePDF(pdfId);
+      if (activeChatId) {
+        await loadChatPDFs(activeChatId);
+      }
+      // If we just deleted the currently displayed PDF, clear the viewer
+      const remaining = chatPDFs.filter(p => p.pdf_id !== pdfId);
+      if (remaining.length === 0) {
+        setUploadedPDF(null);
+        setFileName("");
+        setCurrentPDFFile(null);
+        setPageNumber(1);
+        setNumPages(0);
+      }
+    } catch (err) {
+      console.error("Failed to delete PDF:", err);
     }
   };
 
@@ -74,9 +195,6 @@ export function PDFSidebar({ isOpen, onClose, className }: PDFSidebarProps) {
     setNumPages(numPages);
     setPageNumber(1);
   }
-
-  // We don't return null if !isOpen because we want to animate the width.
-  // Instead, we use CSS to hide content when closed if needed, or just let overflow-hidden handle it.
 
   return (
     <div
@@ -96,12 +214,22 @@ export function PDFSidebar({ isOpen, onClose, className }: PDFSidebarProps) {
           {fileName && (
             <p className="text-xs text-zinc-500 mt-0.5 truncate">{fileName}</p>
           )}
+          {isUploading && (
+            <p className="text-xs text-cyan-400 mt-0.5 flex items-center gap-1">
+              <Loader2 className="w-3 h-3 animate-spin" />
+              Indexing for AI context...
+            </p>
+          )}
+          {uploadError && (
+            <p className="text-xs text-red-400 mt-0.5 truncate">{uploadError}</p>
+          )}
         </div>
         <div className="flex items-center gap-2">
           <Button
             variant="ghost"
             size="icon"
             onClick={handleUploadClick}
+            disabled={isUploading}
             className="h-8 w-8 text-zinc-400 hover:text-cyan-400 transition-colors"
             title="Upload PDF"
           >
@@ -119,6 +247,31 @@ export function PDFSidebar({ isOpen, onClose, className }: PDFSidebarProps) {
           className="hidden"
         />
       </div>
+
+      {/* Indexed PDFs list (when chat has PDFs) */}
+      {chatPDFs.length > 0 && (
+        <div className="px-4 py-2 border-b border-zinc-800/50 bg-zinc-900/30 min-w-[300px]">
+          <p className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider mb-1.5">
+            Indexed for AI ({chatPDFs.length})
+          </p>
+          <div className="space-y-1 max-h-24 overflow-y-auto">
+            {chatPDFs.map((pdf) => (
+              <div key={pdf.pdf_id} className="flex items-center gap-2 text-xs text-zinc-400 group">
+                <FileText className="w-3 h-3 text-cyan-500/60 shrink-0" />
+                <span className="truncate flex-1">{pdf.filename}</span>
+                <span className="text-zinc-600 shrink-0">{pdf.chunks} chunks</span>
+                <button
+                  onClick={() => handleDeletePDF(pdf.pdf_id)}
+                  className="opacity-0 group-hover:opacity-100 text-zinc-600 hover:text-red-400 transition-all"
+                  title="Remove from AI context"
+                >
+                  <Trash2 className="w-3 h-3" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* PDF Viewer */}
       <div className="flex-1 overflow-y-auto overflow-x-hidden p-6 flex justify-center bg-zinc-950/30 min-w-[300px]">
@@ -148,7 +301,7 @@ export function PDFSidebar({ isOpen, onClose, className }: PDFSidebarProps) {
             </div>
             <h4 className="text-lg font-medium text-white mb-2">No PDF Uploaded</h4>
             <p className="text-sm text-zinc-500 mb-6 max-w-xs">
-              Upload a PDF file to view it here as reference material
+              Upload a PDF to ground AI responses in your study material
             </p>
             <Button
               onClick={handleUploadClick}

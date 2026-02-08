@@ -18,6 +18,7 @@ from .lesson_plan import GeminiService, LessonPlan
 from .video_service import overlay_audio_on_video, get_audio_duration
 from cartesia_tts_service.audio_generation import AudioGenerationService  # CARTESIA
 from cartesia_tts_service.timestamp_extraction import create_plain_transcript, map_cartesia_timestamps_to_beats  # CARTESIA
+from utils.filename_generator import generate_video_filename
 
 
 # Get API key
@@ -34,8 +35,10 @@ class CartesiaVideoOrchestrator:
     5. Overlay audio on video
     """
     
-    def __init__(self, output_dir: str = "output"):
+    def __init__(self, output_dir: str = "output", chat_id: str = None, message_id: str = None):
         self.output_dir = output_dir
+        self.chat_id = chat_id
+        self.message_id = message_id
         Path(output_dir).mkdir(parents=True, exist_ok=True)
         
         # Initialize services
@@ -160,26 +163,31 @@ class CartesiaVideoOrchestrator:
         print(f"   ⚠️  Note: Using English voice for all languages (Cartesia limitation)")
         return selected_voice
     
-    def generate_video(self, concept: str, verbose: bool = True) -> Dict[str, Any]:
+    def generate_video(self, prompt: str, verbose: bool = True) -> Dict[str, Any]:
         """
-        Full pipeline: concept → final video with Cartesia narration.
+        Full pipeline: prompt → final video with Cartesia narration.
+        Generates human-readable filename based on prompt content.
         
         Args:
-            concept: Math concept to explain (e.g., "visualize 3+2 addition")
+            prompt: User's original prompt (becomes concept for lesson planning & filename)
             verbose: Print progress updates
         
         Returns:
-            Dict with paths and status info
+            Dict with paths, status info, and human-readable video filename
         """
+        # Use prompt as the concept for lesson planning
+        concept = prompt
+        
         if verbose:
             print("\n" + "⚡"*30)
             print("🎬 INITIALIZING CARTESIA ORCHESTRATOR PIPELINE")
-            print(f"🎬 Concept: {concept}")
+            print(f"🎬 Prompt: {prompt}")
             print("⚡"*30)
 
         result = {
             "success": False,
             "concept": concept,
+            "original_prompt": prompt,
             "language": None,
             "lesson_plan": None,
             "audio_path": None,
@@ -187,6 +195,7 @@ class CartesiaVideoOrchestrator:
             "manim_code_path": None,
             "video_path": None,
             "final_video_path": None,
+            "video_filename": None,
             "error": None
         }
         
@@ -382,7 +391,16 @@ class CartesiaVideoOrchestrator:
                 print(f"   🎬 Source Video: {result['video_path']}")
                 print("=" * 60)
             
-            final_video_path = os.path.join(self.output_dir, "final_video_cartesia.mp4")
+            # Generate human-readable filename based on prompt content
+            video_filename = generate_video_filename(
+                prompt=prompt,
+                chat_id=self.chat_id,
+                message_id=self.message_id
+            )
+            final_video_path = os.path.join(self.output_dir, video_filename)
+            
+            if verbose:
+                print(f"   📝 Generated filename: {video_filename}")
             
             success, overlay_result = overlay_audio_on_video(
                 video_path=video_path,
@@ -397,6 +415,7 @@ class CartesiaVideoOrchestrator:
                 return result
             
             result["final_video_path"] = overlay_result
+            result["video_filename"] = video_filename
             result["success"] = True
             
             if verbose:

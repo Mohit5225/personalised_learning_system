@@ -9,13 +9,17 @@ interface ChatLayoutProps {
   children: React.ReactNode;
   chatInput?: React.ReactNode;
   onNewChat?: () => void;
+  onSelectChat?: (chatId: string) => void;
+  onChatCreated?: (chatId: string) => void; // Called when a new chat is created (e.g., for PDF upload)
+  activeChatId?: string | null;
+  sidebarRefresh?: number;
 }
 
 import { PDFSidebar } from "./PDFSidebar";
 import { Button } from "@/components/ui/button";
 import { FileText } from "lucide-react";
 
-export function ChatLayout({ children, chatInput, onNewChat }: ChatLayoutProps) {
+export function ChatLayout({ children, chatInput, onNewChat, onSelectChat, onChatCreated, activeChatId, sidebarRefresh }: ChatLayoutProps) {
   const [showLeftSidebar, setShowLeftSidebar] = React.useState(true);
   const [showRightSidebar, setShowRightSidebar] = React.useState(false);
 
@@ -37,7 +41,15 @@ export function ChatLayout({ children, chatInput, onNewChat }: ChatLayoutProps) 
       <div className="absolute inset-0 bg-[radial-gradient(#ffffff33_1px,transparent_1px)] bg-[length:24px_24px] pointer-events-none opacity-[0.1]" />
 
       {/* Left Sidebar */}
-      {showLeftSidebar && <Sidebar className="shrink-0" onNewChat={onNewChat} />}
+      {showLeftSidebar && (
+        <Sidebar
+          className="shrink-0"
+          onNewChat={onNewChat}
+          onSelectChat={onSelectChat}
+          activeChatId={activeChatId}
+          refreshTrigger={sidebarRefresh}
+        />
+      )}
 
       {/* Main Content Area */}
       <div className="relative z-10 flex-1 flex flex-col h-full overflow-hidden transition-all duration-300">
@@ -73,7 +85,12 @@ export function ChatLayout({ children, chatInput, onNewChat }: ChatLayoutProps) 
       </div>
 
       {/* Right Sidebar */}
-      <PDFSidebar isOpen={showRightSidebar} onClose={toggleRightSidebar} />
+      <PDFSidebar 
+        isOpen={showRightSidebar} 
+        onClose={toggleRightSidebar} 
+        activeChatId={activeChatId ?? null}
+        onChatCreated={onChatCreated}
+      />
     </div>
   );
 }

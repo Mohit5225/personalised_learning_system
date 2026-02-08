@@ -109,3 +109,8 @@ motor
 svix
 python-dotenv
 pydantic
+qdrant-client
+httpx
+PyMuPDF
+python-multipart
+pdfplumber

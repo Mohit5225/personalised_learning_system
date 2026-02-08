@@ -17,9 +17,20 @@ from bson import ObjectId
 # Import Orchestrator
 from Services.cartesia_orchestrator import CartesiaVideoOrchestrator
 
+# Import Chat Router
+from controller.chat_router import router as chat_router
+from controller.pdf_router import router as pdf_router
+from database.chat_operations import ensure_chat_indexes
+
 load_dotenv()
 
 app = FastAPI()
+
+# Register Chat API Router
+app.include_router(chat_router)
+
+# Register PDF RAG Router
+app.include_router(pdf_router)
 
 # Mount output directory for providing video files
 # Ensure output directory exists
@@ -153,6 +164,16 @@ async def startup_event():
     print("🔊 TTS ENGINE: Cartesia (WebSocket-based)")
     print("🏗️ "*15 + "\n")
     try:
+        # Initialize chat indexes
+        await ensure_chat_indexes()
+
+        # Initialize PDF metadata indexes
+        await db.chat_pdfs.create_index(
+            [("chat_id", 1), ("user_id", 1)],
+            name="idx_chat_pdfs_chat_user",
+        )
+        print("✅ Created chat_pdfs indexes")
+        
         # Get list of existing collections
         collections = await db.list_collection_names()
         

@@ -1,5 +1,6 @@
 import motor.motor_asyncio
 import os
+import certifi
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -7,7 +8,7 @@ load_dotenv()
 MONGO_URL = os.getenv("MONGO_URL")
 
 # Create the Async Client
-client = motor.motor_asyncio.AsyncIOMotorClient(MONGO_URL)
+client = motor.motor_asyncio.AsyncIOMotorClient(MONGO_URL, tls=True, tlsCAFile=certifi.where())
 
 # Point to your specific DB
 db = client.hackathon_db

@@ -11,6 +11,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Bot, User } from "lucide-react";
+import ReactMarkdown from 'react-markdown';
 
 interface MessageBubbleProps {
   role: "user" | "ai";
@@ -84,14 +85,14 @@ export function MessageBubble({ role, content, timestamp }: MessageBubbleProps) 
                   Socratic AI
                 </span>
               )}
-              <p className={cn(
-                "text-[1rem] leading-relaxed",
+              <div className={cn(
+                "text-[1rem] leading-relaxed break-words",
                 isUser
                   ? "font-medium"
                   : "text-zinc-200 font-normal"
               )}>
-                {content}
-              </p>
+                <ReactMarkdown>{content}</ReactMarkdown>
+              </div>
             </CardContent>
           </Card>
         </TooltipTrigger>
